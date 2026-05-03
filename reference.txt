@@ -1,0 +1,2 @@
+skkの辞書
+https://github.com/skk-dev/dict

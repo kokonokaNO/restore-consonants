@@ -1,0 +1,11 @@
+[project]
+name = "sharklm"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "marisa-trie>=1.4.1",
+    "protobuf>=7.34.1",
+    "sentencepiece>=0.2.1",
+]
