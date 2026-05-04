@@ -3,7 +3,7 @@ import os
 import marisa_trie
 from flick_pattern import flick_pattern
 
-COST_THRESHOLD = 5000
+COST_THRESHOLD = 5000000
 
 seen = set()
 filtered_tsv = []
@@ -16,8 +16,9 @@ with open("data/mozc/mozc_dictionary.txt", "r", encoding="utf-8") as f:
             seen.add((yomi, word))
             
 dict = [
-    (flick_pattern(yomi_word[0]), (index,)) for index, yomi_word in enumerate(filtered_tsv)
+    (flick_pattern(yomi_word.split('\t')[0]), (index,)) for index, yomi_word in enumerate(filtered_tsv)
 ]
+# print(dict[0])
 
 dict_sorted = sorted(dict, key=lambda x: x[0])
 trie = marisa_trie.RecordTrie("<I", dict_sorted)

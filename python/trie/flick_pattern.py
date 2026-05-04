@@ -4,7 +4,7 @@ U = "うくぐすずつづっぬふぶむゆゅるん"
 R = "えけげせぜてでねへべめれ"
 D = "おこごそぞとどのほぼもよょろー"
 
-def flick_pattern(st:string) -> string:
+def flick_pattern(st: str) -> str:
     ret = ""
     for char in st:
         if char  in C: ret += "C"; continue 
@@ -16,7 +16,7 @@ def flick_pattern(st:string) -> string:
         
     return ret
 
-def vow2flick(st: string) -> string:
+def vow2flick(st: str) -> str:
     ret = ""
     for char in st:
         if char == 'A': ret += "C"; continue

@@ -1,70 +1,105 @@
 import marisa_trie
 import os
 import csv
-from trie.flick_pattern import vow2flick 
-# from gpt.gpt import rank_candidates
+from trie.flick_pattern import vow2flick
 
-# ロードして確認
 current_dir = os.path.dirname(os.path.abspath(__file__))
 
 trie = marisa_trie.RecordTrie("<I")
 trie.load(os.path.join(current_dir, "trie/dictionary.trie"))
 
-with open(os.path.join(current_dir, "trie/mozc_plane.csv"), "r", encoding="utf-8") as f:
-    reader = csv.reader(f)
-    plane = [tuple(row) for row in reader]
+# mozc_filtered.tsv: yomi \t lid \t rid \t cost \t surface
+with open(os.path.join(current_dir, "trie/mozc_filtered.tsv"), "r", encoding="utf-8") as f:
+    reader = csv.reader(f, delimiter="\t")
+    plane = [row for row in reader]
 
-# 相応の報いが必要だ
-v = vow2flick
-pt = v("OUOUOUAU")
+# バイグラム行列の読み込み
+_connection_path = os.path.join(current_dir, "../../mozc-master/src/data/dictionary_oss/connection_single_column.txt")
+_connection_n = 0
+_connection_matrix = []
 
+def _load_connection():
+    global _connection_n, _connection_matrix
+    if _connection_matrix:
+        return
+    with open(_connection_path) as f:
+        _connection_n = int(f.readline())
+        _connection_matrix = [int(f.readline()) for _ in range(_connection_n * _connection_n)]
 
-for tail in range(1, len(pt)+1):
-    p = pt[0:tail]
-    result = trie.get(p)
-    if result == None:
-        print(f"{p}:None")
-    else:
-        print(f"{p}:{len(result)}")
-    print("==========================")
+def bigram_cost(rid: int, lid: int) -> int:
+    _load_connection()
+    return _connection_matrix[rid * _connection_n + lid]
 
 
 def vow2list(st: str) -> list:
     flick = vow2flick(st)
-    return [plane[x[0]] for x in trie.get(flick)]
+    hits = trie.get(flick)
+    if not hits:
+        return []
+    return [plane[h[0]] for h in hits]
 
 
-
-
-def beam_search(st: str, k: int = 10):
+def beam_search(st: str, k: int = 20) -> list:
     flick = vow2flick(st)
     n = len(flick)
-    
-    # dp[i] = position iに至る上位k件の (累積コスト, 経路リスト)
+
+    # dp[i] = position i に至る上位k件の (累積コスト, バックポインタ, 単語)
+    # バックポインタ: (前のposition, 前のエントリのインデックス)
     dp = [[] for _ in range(n + 1)]
-    dp[0] = [(0, [])]  # BOS
+    dp[0] = [(0, None, None)]  # BOS
 
     for start in range(n):
-        if not dp[start]: continue
+        if not dp[start]:
+            continue
         for end in range(start + 1, n + 1):
             seg = flick[start:end]
             hits = trie.get(seg)
-            if not hits: continue
+            if not hits:
+                continue
             words = [plane[h[0]] for h in hits]
             for word in words:
-                lid, rid, cost = int(word[1]), int(word[2]), int(word[3])
-                for prev_cost, prev_path in dp[start]:
-                    prev_rid = prev_path[-1][2] if prev_path else 0  # BOS.rid=0
+                lid = int(word[1])
+                rid = int(word[2])
+                cost = int(word[3])
+                for prev_idx, (prev_cost, _, prev_word) in enumerate(dp[start]):
+                    prev_rid = int(prev_word[2]) if prev_word else 0  # BOS.rid=0
                     bc = bigram_cost(prev_rid, lid)
-                    total = prev_cost + int(cost) + bc
-                    dp[end].append((total, prev_path + [word]))
-        
-        # 上位k件に刈り込む
-        dp[start + 1] = sorted(dp[start + 1], key=lambda x: x[0])[:k]
-    
-    return dp[n]
-    
-# ビームサーチ
-st = "OOAIIENIEUE"
-result = beam_serch(st)
-print(result)
+                    total = prev_cost + cost + bc
+                    dp[end].append((total, (start, prev_idx), word))
+
+            # 上位k件に刈り込む
+            dp[end] = sorted(dp[end], key=lambda x: x[0])[:k]
+
+    # EOSとのバイグラムを考慮して最終スコアを計算
+    final = []
+    for idx, (cost, bp, word) in enumerate(dp[n]):
+        eos_cost = bigram_cost(int(word[2]) if word else 0, 0)
+        final.append((cost + eos_cost, idx))
+    final.sort()
+
+    # 経路を逆順に復元
+    results = []
+    for _, idx in final[:k]:
+        path = []
+        pos = n
+        entry_idx = idx
+        while dp[pos][entry_idx][1] is not None:
+            word = dp[pos][entry_idx][2]
+            path.append(word[4])  # surface
+            prev_pos, prev_idx = dp[pos][entry_idx][1]
+            pos = prev_pos
+            entry_idx = prev_idx
+        results.append("".join(reversed(path)))
+
+    return results
+
+
+if __name__ == "__main__":
+    # bigram_costが実際に動いているか確認
+    print(bigram_cost(0, 0))      # BOSコスト
+    print(_connection_path)        # パスが正しいか
+    print(_connection_n)           # 2672になっているか
+    st = "IOUAIOUEAUIUUIOUI"
+    results = beam_search(st)
+    for i, r in enumerate(results):
+        print(f"{i+1}: {r}")
