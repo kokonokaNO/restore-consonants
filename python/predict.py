@@ -39,7 +39,7 @@ def vow2list(st: str) -> list:
     return [plane[h[0]] for h in hits]
 
 
-def beam_search(st: str, k: int = 20) -> list:
+def beam_search(st: str, k: int = 30) -> list:
     flick = vow2flick(st)
     n = len(flick)
 
@@ -99,7 +99,11 @@ if __name__ == "__main__":
     print(bigram_cost(0, 0))      # BOSコスト
     print(_connection_path)        # パスが正しいか
     print(_connection_n)           # 2672になっているか
-    st = "IOUAIOUEAUIUUIOUI"
+    st = "IOUAIOUE"
     results = beam_search(st)
-    for i, r in enumerate(results):
-        print(f"{i+1}: {r}")
+
+    print(st)
+    for result in results:
+        print(result)
+    # print(results)
+

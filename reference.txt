@@ -1,5 +1,0 @@
-skkの辞書
-https://github.com/skk-dev/dict
-
-mozcの辞書
-https://github.com/google/mozc/tree/master/src/dictionary

@@ -9,5 +9,19 @@ wheels/
 # Virtual environments
 .venv
 
+# Source dictionary data (downloaded externally)
 data/
+
+# Generated trie/dictionary files
+python/trie/dictionary.trie
+python/trie/mozc_filtered.tsv
+python/trie/mozc_filtered_tsv.tsv
+python/trie/mozc_plane.csv
+python/trie/okuri_nasi_plane.csv
+dictionary.trie
+
+# Output / temporary files
+out.txt
+out2.txt
+temp.csv
 reference.txt
